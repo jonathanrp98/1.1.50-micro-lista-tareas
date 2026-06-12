@@ -2,16 +2,23 @@ services:
   lista-tareas:
     build:
       context: .
-      dockerfile: Dockerfile.lista-tareas
+      dockerfile: Dockerfile
     container_name: lista-tareas
     ports:
       - "${APP_PORT:-3000}:3000"
     environment:
       NODE_ENV: production
-      MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-dev_password}@mongodb:27017/${MONGO_INITDB_DATABASE:-lista_tareas}?authSource=admin
+      # Mismas variables que inyecta la plataforma de CI/CD en producción
+      MONGO_HOST: mongodb
+      MONGO_PORT: "27017"
+      MONGO_USER: ${MONGO_APP_USERNAME:-lista_tareas}
+      MONGO_PASSWORD: ${MONGO_APP_PASSWORD:-1234}
+      MONGO_DB: ${MONGO_INITDB_DATABASE:-lista_tareas}
     depends_on:
       mongodb:
         condition: service_healthy
+      createmongouser:
+        condition: service_completed_successfully
     networks:
       - lista-tareas-network
     restart: unless-stopped
@@ -43,6 +50,28 @@ services:
       timeout: 5s
       retries: 5
       start_period: 10s
+
+  # Crea el usuario de la app en su propia BD (mismo patrón que producción:
+  # el usuario vive en la BD de la app, authSource = la propia BD)
+  createmongouser:
+    image: mongo:8
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    restart: "no"
+    networks:
+      - lista-tareas-network
+    entrypoint:
+      - /bin/sh
+      - -c
+      - |
+        mongosh "mongodb://${MONGO_INITDB_ROOT_USERNAME:-root}:${MONGO_INITDB_ROOT_PASSWORD:-dev_password}@mongodb:27017/admin" --quiet --eval "
+          db.getSiblingDB('${MONGO_INITDB_DATABASE:-lista_tareas}').createUser({
+            user: '${MONGO_APP_USERNAME:-lista_tareas}', pwd: '${MONGO_APP_PASSWORD:-1234}',
+            roles: [{ role: 'readWrite', db: '${MONGO_INITDB_DATABASE:-lista_tareas}' }]
+          });
+        " || true
+        echo 'Usuario MongoDB de la app listo.'
 
 volumes:
   mongodb_data:

@@ -1,44 +1,47 @@
-# Build stage
+# Dockerfile en la raíz: es el que construye la plataforma de CI/CD (build-deploy.yml).
+# La app vive en lista-tareas/, el contexto de build es la raíz del repo.
+
+# ---- Build stage ----
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copiar package files
-COPY lista-tareas/package*.json ./
-
-# Instalar todas las dependencias (incluyendo devDependencies para el build)
+# Instalar dependencias con el lockfile para builds reproducibles
+COPY lista-tareas/package.json lista-tareas/package-lock.json ./
 RUN npm ci
 
-# Copiar código fuente
+# Copiar código fuente y compilar
 COPY lista-tareas/ .
-
-# Build de Next.js
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# Production stage
-FROM node:20-alpine
+# ---- Production stage ----
+FROM node:20-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
 
-# Copiar package files
-COPY lista-tareas/package*.json ./
+LABEL maintainer="Lista Tareas Team"
+LABEL description="Lista Tareas - Task Management App"
 
-# Instalar solo dependencias de producción
-RUN npm ci --only=production
+# Usuario no-root por seguridad
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S nextjs -u 1001
 
-# Copiar build desde la etapa anterior
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
+# El output standalone incluye server.js y solo los node_modules necesarios
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Exponer puerto
+USER nextjs
+
 EXPOSE 3000
 
-# Healthcheck
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/health', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})" || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1:3000/ || exit 1
 
-# Comando para iniciar la aplicación
-CMD ["npm", "start"]
+CMD ["node", "server.js"]

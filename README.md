@@ -37,7 +37,7 @@ Lista-Tareas/
 ├── types/
 │   └── tarea.ts                  # Tipos TypeScript
 ├── docker-compose.yml            # Orquestación de servicios
-├── Dockerfile.lista-tareas       # Imagen de la app
+├── Dockerfile                    # Imagen de la app (usado también por el CI/CD)
 ├── .env                          # Variables de entorno (desarrollo)
 ├── .env.example                  # Template de variables
 └── next.config.ts                # Configuración de Next.js

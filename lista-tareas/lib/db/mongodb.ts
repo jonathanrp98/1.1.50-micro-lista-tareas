@@ -1,8 +1,18 @@
 import { MongoClient, Db, Collection } from "mongodb";
 import { Tarea } from "@/types/tarea";
 
-const MONGODB_URI = process.env.MONGODB_URI || "mongodb://root:dev_password@localhost:27017/lista_tareas?authSource=admin";
-const DB_NAME = "lista_tareas";
+// La plataforma de CI/CD inyecta estas variables en producción (provision-mongo.yml).
+// En local las define docker-compose; los defaults sirven para `npm run dev` sin Docker.
+const host = process.env.MONGO_HOST ?? "localhost";
+const port = process.env.MONGO_PORT ?? "27017";
+const user = encodeURIComponent(process.env.MONGO_USER ?? "lista_tareas");
+const pass = encodeURIComponent(process.env.MONGO_PASSWORD ?? "1234");
+const dbName = process.env.MONGO_DB ?? "lista_tareas";
+
+// El usuario de la app vive en su propia base de datos, por eso authSource es la misma BD.
+const MONGODB_URI =
+  process.env.MONGODB_URI ??
+  `mongodb://${user}:${pass}@${host}:${port}/${dbName}?authSource=${dbName}`;
 
 let cachedClient: MongoClient | null = null;
 let cachedDb: Db | null = null;
@@ -16,7 +26,7 @@ export async function connectToDatabase() {
     const client = new MongoClient(MONGODB_URI);
     await client.connect();
 
-    const db = client.db(DB_NAME);
+    const db = client.db(dbName);
 
     cachedClient = client;
     cachedDb = db;

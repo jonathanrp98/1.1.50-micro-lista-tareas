@@ -42,7 +42,7 @@ docker-compose down
 
 ### lista-tareas (Node.js + Next.js)
 - **Puerto**: 3000
-- **Dockerfile**: `Dockerfile.lista-tareas`
+- **Dockerfile**: `Dockerfile` (raíz del repo, el mismo que construye el CI/CD)
 - **Build**: Multi-stage optimizado para producción
 - **Usuario**: nextjs (no-root por seguridad)
 
