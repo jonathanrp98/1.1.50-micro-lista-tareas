@@ -1,73 +1,56 @@
-version: '3.8'
-
 services:
-  app:
+  lista-tareas:
     build:
       context: .
-      dockerfile: Dockerfile
-    container_name: lista-tareas-app
+      dockerfile: Dockerfile.lista-tareas
+    container_name: lista-tareas
     ports:
       - "${APP_PORT:-3000}:3000"
     environment:
       NODE_ENV: ${NODE_ENV:-production}
-      DATABASE_URL: postgres://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       MONGODB_URI: mongodb://${MONGO_INITDB_ROOT_USERNAME}:${MONGO_INITDB_ROOT_PASSWORD}@mongodb:27017/${MONGO_INITDB_DATABASE}?authSource=admin
-      RUSTFS_BUCKET: ${RUSTFS_BUCKET}
     depends_on:
-      postgres:
-        condition: service_healthy
       mongodb:
         condition: service_healthy
     networks:
-      - app-network
+      - lista-tareas-network
     restart: unless-stopped
-
-  postgres:
-    image: postgres:16-alpine
-    container_name: lista-tareas-postgres
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    volumes:
-      - postgres_data:/var/lib/postgresql/data
-    ports:
-      - "${POSTGRES_PORT:-5432}:5432"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER}"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-    networks:
-      - app-network
-    restart: unless-stopped
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://localhost:3000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
   mongodb:
-    image: mongo:7.0
+    image: mongo:latest
     container_name: lista-tareas-mongodb
     environment:
-      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME}
-      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD}
-      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE}
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-root}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-dev_password}
+      MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-lista_tareas}
     volumes:
       - mongodb_data:/data/db
       - mongodb_config:/data/configdb
+      -
     ports:
       - "${MONGODB_PORT:-27017}:27017"
+    networks:
+      - lista-tareas-network
+    restart: unless-stopped
     healthcheck:
-      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      test: ["CMD", "mongo", "--eval", "db.adminCommand('ping')"]
       interval: 10s
       timeout: 5s
       retries: 5
-    networks:
-      - app-network
-    restart: unless-stopped
+      start_period: 10s
 
 volumes:
-  postgres_data:
   mongodb_data:
+    driver: local
   mongodb_config:
+    driver: local
 
 networks:
-  app-network:
+  lista-tareas-network:
     driver: bridge

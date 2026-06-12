@@ -1,15 +1,73 @@
-node_modules
-npm-debug.log
-.git
-.gitignore
-.idea
+# Dependencies
+node_modules/
+.npm
+package-lock.json
+
+# Next.js
+.next/
+out/
+.turbo/
+dist/
+
+# Testing
+coverage/
+.nyc_output/
+.pytest_cache/
+
+# IDE & Editors
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
 .DS_Store
-dist
-build
-coverage
-.env*
-!.env.example
-*.md
-LICENSE
-docker-compose.yml
+*.iml
+.sublime-project
+.sublime-workspace
+
+# Git
+.git/
+.gitignore
+.gitattributes
+
+# CI/CD
+.github/
+.gitlab-ci.yml
+.gitlab/
+.circleci/
+
+# Docker
+Dockerfile*
+docker-compose*.yml
 .dockerignore
+
+# Environment
+.env*
+.env.local
+.env.*.local
+.env.production
+
+# OS
+Thumbs.db
+.DS_Store
+
+# Documentation
+*.md
+README*
+CHANGELOG*
+LICENSE
+
+# Build & scripts
+build/
+scripts/
+*.sh
+Makefile
+
+# Other
+.editorconfig
+.nvmrc
+.prettierrc
+.eslintrc*
+tsconfig.json
+jest.config.*
+vitest.config.*

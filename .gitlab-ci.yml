@@ -1,21 +1,8 @@
 # Templates de plataforma (modelo opt-in): los stages vienen de base.yml.
-# Esta app usa Postgres + MongoDB + bucket RustFS.
+# Esta app usa solo MongoDB.
 include:
   - project: 'internos/templates-cicd'
     ref: main
     file:
-      - 'templates/provision-postgres.yml'
       - 'templates/provision-mongo.yml'
-      - 'templates/provision-rustfs.yml'
       - 'templates/build-deploy.yml'
-
-variables:
-  NODE_ENV: "production"
-  FF_USE_FASTZIP: "true"
-  ARTIFACT_COMPRESSION_LEVEL: "fastest"
-
-stages:
-  - provision
-  - build
-  - test
-  - deploy
