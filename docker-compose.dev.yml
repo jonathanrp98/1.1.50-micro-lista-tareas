@@ -1,0 +1,18 @@
+# Este archivo se puede usar para desarrollo local con cambios específicos
+# Uso: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+version: '3.8'
+
+services:
+  lista-tareas:
+    environment:
+      NODE_ENV: development
+    # Para desarrollo, podrías mountear el código fuente
+    # volumes:
+    #   - ./lista-tareas:/app
+    #   - /app/node_modules
+
+  mongodb:
+    # Para desarrollo, optional: exponer en todos los puertos
+    # ports:
+    #   - "0.0.0.0:27017:27017"
