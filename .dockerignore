@@ -1,0 +1,15 @@
+node_modules
+npm-debug.log
+.git
+.gitignore
+.idea
+.DS_Store
+dist
+build
+coverage
+.env*
+!.env.example
+*.md
+LICENSE
+docker-compose.yml
+.dockerignore
