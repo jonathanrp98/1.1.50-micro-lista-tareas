@@ -1,4 +1,5 @@
 import { MongoClient, Db, Collection } from "mongodb";
+import { Tarea } from "@/types/tarea";
 
 const MONGODB_URI = process.env.MONGODB_URI || "mongodb://root:dev_password@localhost:27017/lista_tareas?authSource=admin";
 const DB_NAME = "lista_tareas";
@@ -27,9 +28,9 @@ export async function connectToDatabase() {
   }
 }
 
-export async function getTareasCollection(): Promise<Collection> {
+export async function getTareasCollection(): Promise<Collection<Tarea>> {
   const { db } = await connectToDatabase();
-  return db.collection("tareas");
+  return db.collection<Tarea>("tareas");
 }
 
 export async function closeDatabase() {

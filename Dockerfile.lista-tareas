@@ -1,54 +1,44 @@
-# Build stage
+# ---- Build stage ----
 FROM node:20-alpine AS builder
 
 WORKDIR /app
 
-# Copiar package files
-COPY lista-tareas/package*.json ./
-
-# Instalar todas las dependencias
+# Instalar dependencias con el lockfile para builds reproducibles
+COPY lista-tareas/package.json lista-tareas/package-lock.json ./
 RUN npm ci
 
-# Copiar código fuente
+# Copiar código fuente y compilar
 COPY lista-tareas/ .
-
-# Build de Next.js
+ENV NEXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
-# Production stage
-FROM node:20-alpine
+# ---- Production stage ----
+FROM node:20-alpine AS runner
 
 WORKDIR /app
 
 ENV NODE_ENV=production
+ENV NEXT_TELEMETRY_DISABLED=1
+ENV PORT=3000
+ENV HOSTNAME=0.0.0.0
+
 LABEL maintainer="Lista Tareas Team"
 LABEL description="Lista Tareas - Task Management App"
 
-# Copiar package files
-COPY lista-tareas/package*.json ./
-
-# Instalar solo dependencias de producción
-RUN npm ci --only=production && \
-    npm cache clean --force
-
-# Copiar build desde la etapa anterior
-COPY --from=builder /app/.next ./.next
-COPY --from=builder /app/public ./public
-COPY --from=builder /app/node_modules ./node_modules
-COPY --from=builder /app/package.json ./package.json
-
-# Crear usuario no-root por seguridad
+# Usuario no-root por seguridad
 RUN addgroup -g 1001 -S nodejs && \
     adduser -S nextjs -u 1001
 
+# El output standalone incluye server.js y solo los node_modules necesarios
+COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
+COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
+COPY --from=builder --chown=nextjs:nodejs /app/public ./public
+
 USER nextjs
 
-# Exponer puerto
 EXPOSE 3000
 
-# Healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-  CMD node -e "require('http').get('http://localhost:3000/', (r) => {if (r.statusCode !== 200) throw new Error(r.statusCode)})" || exit 1
+  CMD wget --quiet --tries=1 --spider http://127.0.0.1:3000/ || exit 1
 
-# Comando para iniciar la aplicación
-CMD ["npm", "start"]
+CMD ["node", "server.js"]

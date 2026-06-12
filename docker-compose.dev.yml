@@ -1,8 +1,6 @@
 # Este archivo se puede usar para desarrollo local con cambios específicos
 # Uso: docker-compose -f docker-compose.yml -f docker-compose.dev.yml up
 
-version: '3.8'
-
 services:
   lista-tareas:
     environment:

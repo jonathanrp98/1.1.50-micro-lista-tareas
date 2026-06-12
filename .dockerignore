@@ -1,73 +1,52 @@
-# Dependencies
-node_modules/
-.npm
-package-lock.json
+# Dependencies (en cualquier nivel — el build las instala dentro del contenedor)
+**/node_modules
+**/.npm
 
-# Next.js
-.next/
-out/
-.turbo/
-dist/
+# Next.js build output (se genera dentro del contenedor)
+**/.next
+**/out
+**/.turbo
+**/dist
 
 # Testing
-coverage/
-.nyc_output/
-.pytest_cache/
+**/coverage
+**/.nyc_output
+**/screenshots
 
 # IDE & Editors
-.idea/
-.vscode/
-*.swp
-*.swo
-*~
-.DS_Store
-*.iml
-.sublime-project
-.sublime-workspace
+**/.idea
+**/.vscode
+**/*.swp
+**/*.swo
+**/.DS_Store
+**/*.iml
 
 # Git
-.git/
+.git
 .gitignore
 .gitattributes
 
 # CI/CD
-.github/
+.github
 .gitlab-ci.yml
-.gitlab/
-.circleci/
+.gitlab
+.circleci
 
 # Docker
 Dockerfile*
 docker-compose*.yml
 .dockerignore
 
-# Environment
-.env*
-.env.local
-.env.*.local
-.env.production
-
-# OS
-Thumbs.db
-.DS_Store
+# Environment (las variables llegan por docker-compose)
+**/.env
+**/.env.*
 
 # Documentation
-*.md
-README*
-CHANGELOG*
-LICENSE
+**/*.md
 
-# Build & scripts
-build/
-scripts/
+# Scripts
 *.sh
 Makefile
 
-# Other
-.editorconfig
-.nvmrc
-.prettierrc
-.eslintrc*
-tsconfig.json
-jest.config.*
-vitest.config.*
+# OS
+Thumbs.db
