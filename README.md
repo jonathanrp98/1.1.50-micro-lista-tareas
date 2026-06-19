@@ -71,6 +71,52 @@ npm run dev
 # 4. Accede a http://localhost:3000
 ```
 
+## 🔌 WebMCP Server
+
+Se incluye un servidor **WebMCP** separado que expone las operaciones de tareas como herramientas MCP, permitiendo integración con Claude y otros clientes MCP.
+
+### Características
+
+- 📡 **Protocolo MCP**: Acceso a herramientas de tareas via Model Context Protocol
+- 🐳 **Docker Nativo**: Corre en un contenedor separado junto con la app
+- 🔗 **Misma BD**: Comparte la misma instancia de MongoDB
+- 🛠️ **Herramientas**: 7 operaciones (listar, crear, obtener, actualizar, eliminar, marcar completada, contar)
+
+### Quickstart
+
+El servidor se levanta automáticamente con Docker:
+
+```bash
+./start.sh  # Levanta app + webmcp + mongodb
+```
+
+El servidor estará disponible en el puerto `3001` (configurable via `WEBMCP_PORT`).
+
+### Integración con Claude Code
+
+Para usar webmcp con Claude Code localmente, configura `~/.claude/mcp.json`:
+
+```json
+{
+  "mcpServers": {
+    "lista-tareas-webmcp": {
+      "command": "node",
+      "args": ["dist/index.js"],
+      "cwd": "/ruta/a/webmcp-server",
+      "env": {
+        "MONGO_HOST": "localhost",
+        "MONGO_PORT": "27017",
+        "MONGO_USER": "lista_tareas",
+        "MONGO_PASSWORD": "1234",
+        "MONGO_DB": "lista_tareas"
+      }
+    }
+  }
+}
+```
+
+Ver [`webmcp-server/README.md`](./webmcp-server/README.md) para detalles completos sobre las herramientas disponibles.
+
 ## 📝 API Endpoints
 
 ### GET /api/tareas
