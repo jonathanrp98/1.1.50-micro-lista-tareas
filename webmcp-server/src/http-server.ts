@@ -202,9 +202,12 @@ app.post("/tools/:name/call", async (req, res) => {
 
     res.json(result);
   } catch (error) {
-    res.status(500).json({
-      error: error instanceof Error ? error.message : "Error desconocido",
-    });
+    const message = error instanceof Error ? error.message : "Error desconocido";
+    // Mapear errores conocidos a códigos HTTP claros (en vez de 500 genérico).
+    let status = 500;
+    if (/requerido|inv[aá]lido/i.test(message)) status = 400;
+    else if (/no encontrada/i.test(message)) status = 404;
+    res.status(status).json({ error: message });
   }
 });
 

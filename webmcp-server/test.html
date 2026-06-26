@@ -217,68 +217,97 @@
   <script>
     const SERVER_URL = 'http://localhost:3001';
 
-    // Expone el servidor HTTP como API WebMCP para webmcp_inspector
-    window.navigator.modelContext = {
-      async callTool(name, args) {
-        try {
-          const response = await fetch(`${SERVER_URL}/tools/${name}/call`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(args),
-            mode: 'cors'
-          });
+    function setStatus(msg, ok = true) {
+      const el = document.getElementById('status');
+      el.innerHTML = msg;
+      el.className = 'status ' + (ok ? 'ok' : 'error');
+    }
 
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-          }
-
-          return await response.json();
-        } catch (error) {
-          console.error('Error calling tool:', error);
-          throw error;
-        }
-      },
-
-      async listTools() {
-        try {
-          const response = await fetch(`${SERVER_URL}/tools`, {
-            mode: 'cors'
-          });
-
-          if (!response.ok) {
-            throw new Error(`HTTP ${response.status}: ${response.statusText}`);
-          }
-
-          return await response.json();
-        } catch (error) {
-          console.error('Error listing tools:', error);
-          throw error;
-        }
+    // Llama al servidor HTTP y devuelve el resultado en el formato MCP que
+    // espera el inspector: { content: [{ type: 'text', text: '...' }] }.
+    async function callBackend(name, args) {
+      const response = await fetch(`${SERVER_URL}/tools/${name}/call`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(args || {}),
+        mode: 'cors'
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
       }
-    };
+      const data = await response.json();
+      return { content: [{ type: 'text', text: JSON.stringify(data, null, 2) }] };
+    }
 
-    // Cargar y mostrar herramientas
+    // Registra cada tool en la API NATIVA de WebMCP. El content script de la
+    // extensión vive en un mundo aislado y SOLO ve esta API nativa (activada
+    // por chrome://flags/#enable-webmcp-testing); por eso no se puede sobrescribir
+    // navigator.modelContext con un objeto propio: hay que registrar las tools.
+    function registerTools(toolDefs) {
+      const api = navigator.modelContext;
+      if (!api) return false;
+
+      const tools = toolDefs.map(def => ({
+        name: def.name,
+        description: def.description || '',
+        inputSchema: def.inputSchema || { type: 'object', properties: {} },
+        execute: (args) => callBackend(def.name, args)
+      }));
+
+      // provideContext (registro en bloque) si existe; si no, registerTool uno a uno.
+      if (typeof api.provideContext === 'function') {
+        api.provideContext({ tools });
+      } else if (typeof api.registerTool === 'function') {
+        tools.forEach(t => api.registerTool(t));
+      } else {
+        return false;
+      }
+      return true;
+    }
+
+    // Lee las definiciones de tools del servidor HTTP, las registra y pinta los badges.
     async function loadTools() {
-      try {
-        const data = await navigator.modelContext.listTools();
-        const grid = document.getElementById('tools-grid');
-        grid.innerHTML = '';
+      const grid = document.getElementById('tools-grid');
 
-        if (data.tools && data.tools.length > 0) {
-          data.tools.forEach(tool => {
-            const badge = document.createElement('div');
-            badge.className = 'tool-badge';
-            badge.textContent = tool.name;
-            badge.title = tool.description;
-            grid.appendChild(badge);
-          });
-        }
+      // 1) Obtener definiciones del servidor
+      let toolDefs;
+      try {
+        const res = await fetch(`${SERVER_URL}/tools`, { mode: 'cors' });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        toolDefs = data.tools || [];
       } catch (error) {
-        document.getElementById('status').innerHTML =
-          `⚠️ Error: No se pudo conectar a ${SERVER_URL}. ¿Está el servidor corriendo?`;
-        document.getElementById('status').className = 'status error';
-        console.error('Error:', error);
+        setStatus(`⚠️ No se pudo conectar a ${SERVER_URL}. ¿Está el servidor WebMCP corriendo?`, false);
+        grid.innerHTML = '';
+        console.error('Error cargando tools:', error);
+        return;
       }
+
+      // 2) Comprobar que la API nativa existe (flag de Chrome)
+      if (!navigator.modelContext && !navigator.modelContextTesting) {
+        setStatus(
+          '⚠️ API WebMCP no disponible. Activa <code>chrome://flags/#enable-webmcp-testing</code> ' +
+          '(Enabled) y reinicia Chrome. Las tools se cargaron del servidor pero no se pueden registrar.',
+          false
+        );
+      } else {
+        const ok = registerTools(toolDefs);
+        if (ok) {
+          setStatus(`✓ ${toolDefs.length} herramientas registradas en navigator.modelContext`);
+        } else {
+          setStatus('⚠️ navigator.modelContext existe pero no expone provideContext/registerTool.', false);
+        }
+      }
+
+      // 3) Pintar badges
+      grid.innerHTML = '';
+      toolDefs.forEach(tool => {
+        const badge = document.createElement('div');
+        badge.className = 'tool-badge';
+        badge.textContent = tool.name;
+        badge.title = tool.description;
+        grid.appendChild(badge);
+      });
     }
 
     async function testHealth() {
@@ -293,8 +322,8 @@
 
     async function testListarTareas() {
       try {
-        const result = await navigator.modelContext.callTool('listar_tareas', {});
-        alert(`✓ Tareas:\n\n${JSON.stringify(result, null, 2)}`);
+        const result = await callBackend('listar_tareas', {});
+        alert(`✓ Tareas:\n\n${result.content[0].text}`);
       } catch (error) {
         alert(`✗ Error: ${error.message}`);
       }
@@ -302,12 +331,12 @@
 
     async function testCrearTarea() {
       try {
-        const result = await navigator.modelContext.callTool('crear_tarea', {
+        const result = await callBackend('crear_tarea', {
           titulo: 'Tarea de prueba',
           descripcion: 'Creada desde webmcp_inspector test',
           prioridad: 'media'
         });
-        alert(`✓ Tarea creada:\n\n${JSON.stringify(result, null, 2)}`);
+        alert(`✓ Tarea creada:\n\n${result.content[0].text}`);
       } catch (error) {
         alert(`✗ Error: ${error.message}`);
       }

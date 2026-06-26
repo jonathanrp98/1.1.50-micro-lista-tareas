@@ -93,8 +93,12 @@ docker logs [container]    # Ver logs
 **Ubicación:** Docker container `ollama`
 
 **Modelos instalados:**
-- **mistral:latest** (4.4 GB) - Rápido pero limitado en tool use
-- **neural-chat:latest** (4.1 GB) - Mejor para ejecutar herramientas ✅ RECOMENDADO
+- **mistral:latest** (4.4 GB) - Soporta tool-calling ✅ RECOMENDADO para el AI Chat
+- **neural-chat:latest** (4.1 GB) - ⚠️ NO soporta tools (solo `completion`); no sirve para el AI Chat del inspector
+
+> Verifica la capacidad de un modelo con:
+> `curl -s http://localhost:11434/api/show -d '{"model":"mistral:latest"}' | grep -o '"tools"'`
+> Debe aparecer `tools` en `capabilities`. Otros modelos con tools: `llama3.2`, `qwen2.5`.
 
 **Configuración:**
 ```bash
@@ -383,8 +387,9 @@ curl -X POST http://localhost:3001/tools/contar_tareas/call \
 | Problema | Solución |
 |----------|----------|
 | "localhost:3001 no responde" | `curl http://localhost:3001/health` |
-| webmcp_inspector no ve herramientas | Ejecutar `navigator.modelContext` en consola |
-| Ollama no ejecuta herramientas | Cambiar a modelo `neural-chat` |
+| webmcp_inspector no ve herramientas | Activar `chrome://flags/#enable-webmcp-testing` y abrir `http://localhost:3000/` (la app registra las tools vía `instrumentation-client.ts`) |
+| "model does not support tools" | Usar un modelo con capacidad `tools`: `mistral:latest` (no `neural-chat`) |
+| "Failed to parse URL" en Ollama | Quitar espacios/barra final del campo Server URL: debe ser exactamente `http://localhost:11434` |
 | IA no crea tareas | Verificar CORS con `OLLAMA_ORIGINS=*` |
 | MongoDB sin datos | Revisar `docker logs lista-tareas-mongodb` |
 

@@ -52,6 +52,21 @@ services:
       - lista-tareas-network
     restart: unless-stopped
 
+  # Sirve la página de prueba (webmcp-server/test.html) para webmcp_inspector.
+  # Inyecta navigator.modelContext, así no hace falta pegar nada en la consola de Chrome.
+  testpage:
+    image: nginx:alpine
+    container_name: lista-tareas-testpage
+    ports:
+      - "${TESTPAGE_PORT:-8000}:80"
+    volumes:
+      - ./webmcp-server:/usr/share/nginx/html:ro
+    depends_on:
+      - webmcp
+    networks:
+      - lista-tareas-network
+    restart: unless-stopped
+
   mongodb:
     image: mongo:8
     container_name: lista-tareas-mongodb

@@ -80,6 +80,14 @@ export function useTareas() {
     fetchTareas();
   }, [fetchTareas]);
 
+  // Refrescar cuando una herramienta WebMCP (instrumentation-client.ts) crea,
+  // edita o borra una tarea fuera de React, para no tener que recargar a mano.
+  useEffect(() => {
+    const onChanged = () => fetchTareas();
+    window.addEventListener("tareas:changed", onChanged);
+    return () => window.removeEventListener("tareas:changed", onChanged);
+  }, [fetchTareas]);
+
   return {
     tareas,
     loading,
