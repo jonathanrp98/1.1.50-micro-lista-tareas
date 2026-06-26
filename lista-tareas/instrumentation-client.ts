@@ -4,14 +4,22 @@
 // CUALQUIER página de la app, así que estando en http://localhost:3000/ el
 // inspector detecta las tools directamente.
 //
-// Lee las definiciones del servidor WebMCP (puerto 3001, con CORS) y registra
-// cada tool en la API NATIVA navigator.modelContext (activada por el flag
-// chrome://flags/#enable-webmcp-testing). No se puede sobrescribir el objeto:
-// el content script de la extensión vive en un mundo aislado y solo ve la API
-// nativa, por eso hay que registrar las tools con provideContext/registerTool.
+// Lee las definiciones de la PROPIA app (rutas /api/webmcp/*, mismo origen) y
+// registra cada tool en la API NATIVA navigator.modelContext (activada por el
+// flag chrome://flags/#enable-webmcp-testing). No se puede sobrescribir el
+// objeto: el content script de la extensión vive en un mundo aislado y solo ve
+// la API nativa, por eso hay que registrar las tools con
+// provideContext/registerTool.
+//
+// IMPORTANTE: usamos URL relativa (mismo origen). Antes esto apuntaba a un
+// servidor aparte (http://localhost:3001), pero la plataforma de despliegue
+// solo expone el contenedor de la app (puerto 3000): en producción el navegador
+// nunca alcanzaba el 3001 y las tools no escribían en la BD. Al ir al mismo
+// origen funciona igual en local y en producción (HTTPS), sin CORS ni contenido
+// mixto. NEXT_PUBLIC_WEBMCP_URL queda como override opcional (vacío = mismo
+// origen).
 
-const WEBMCP_URL =
-  process.env.NEXT_PUBLIC_WEBMCP_URL || "http://localhost:3001";
+const WEBMCP_URL = process.env.NEXT_PUBLIC_WEBMCP_URL || "";
 
 interface ToolDef {
   name: string;
@@ -20,7 +28,7 @@ interface ToolDef {
 }
 
 async function callBackend(name: string, args: unknown) {
-  const res = await fetch(`${WEBMCP_URL}/tools/${name}/call`, {
+  const res = await fetch(`${WEBMCP_URL}/api/webmcp/tools/${name}/call`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(args || {}),
@@ -56,11 +64,11 @@ async function registerWebMCPTools() {
 
   let toolDefs: ToolDef[];
   try {
-    const res = await fetch(`${WEBMCP_URL}/tools`, { mode: "cors" });
+    const res = await fetch(`${WEBMCP_URL}/api/webmcp/tools`);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     toolDefs = (await res.json()).tools || [];
   } catch (error) {
-    console.warn(`[WebMCP] No se pudo leer tools de ${WEBMCP_URL}:`, error);
+    console.warn(`[WebMCP] No se pudo leer tools de ${WEBMCP_URL || "(mismo origen)"}/api/webmcp/tools:`, error);
     return;
   }
 

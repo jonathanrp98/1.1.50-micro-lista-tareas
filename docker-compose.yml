@@ -29,44 +29,6 @@ services:
       retries: 3
       start_period: 40s
 
-  webmcp:
-    build:
-      context: ./webmcp-server
-      dockerfile: Dockerfile
-    container_name: lista-tareas-webmcp
-    ports:
-      - "${WEBMCP_PORT:-3001}:3001"
-    environment:
-      NODE_ENV: production
-      MONGO_HOST: mongodb
-      MONGO_PORT: "27017"
-      MONGO_USER: ${MONGO_APP_USERNAME:-lista_tareas}
-      MONGO_PASSWORD: ${MONGO_APP_PASSWORD:-1234}
-      MONGO_DB: ${MONGO_INITDB_DATABASE:-lista_tareas}
-    depends_on:
-      mongodb:
-        condition: service_healthy
-      createmongouser:
-        condition: service_completed_successfully
-    networks:
-      - lista-tareas-network
-    restart: unless-stopped
-
-  # Sirve la página de prueba (webmcp-server/test.html) para webmcp_inspector.
-  # Inyecta navigator.modelContext, así no hace falta pegar nada en la consola de Chrome.
-  testpage:
-    image: nginx:alpine
-    container_name: lista-tareas-testpage
-    ports:
-      - "${TESTPAGE_PORT:-8000}:80"
-    volumes:
-      - ./webmcp-server:/usr/share/nginx/html:ro
-    depends_on:
-      - webmcp
-    networks:
-      - lista-tareas-network
-    restart: unless-stopped
-
   mongodb:
     image: mongo:8
     container_name: lista-tareas-mongodb
